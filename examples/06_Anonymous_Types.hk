@@ -1,0 +1,95 @@
+$include Math;
+
+// Anonymous Structs are Structs without a name.  They do not need to be defined to be used.
+
+fn create_coord(x: f32, y: f32) = {x: f32, y: f32} {
+    return { x, y };
+}
+
+fn get_distance(coord: {x: f32, y: f32}) -> f32 {
+    return Math::sqrt(coord.x *. coord.x +. coord.y *. coord.y);
+}
+
+// Anonymous Struct fields can be splayed
+fn get_distance_squared(..: {x: f32, y: f32}) -> f32 {
+    return x *. x +. y *. y;
+}
+
+// Anonymous Enums are Enums without a name that are unions of other enums.
+
+type Foo enum {
+    A, B, C
+}
+
+type Bar enum {
+    D, E, F
+}
+
+fn create_baz(idx: s32) = Option(Foo | Bar) {
+    return match idx {
+        0 => Some(Foo::A),
+        1 => Some(Foo::B),
+        2 => Some(Foo::C),
+        3 => Some(Bar::D),
+        4 => Some(Bar::E),
+        5 => Some(Bar::F),
+        _ => None,
+    };
+}
+
+fn set_foo_or_bar(foo: &mut Foo, bar: &mut Bar, baz: s32) {
+    let value = create_baz(baz) ||' Foo::A;
+    match value {
+        let foo' is Foo => *foo = foo',
+        let bar' is Bar => *bar = bar',
+    }
+}
+
+fn get_foo(baz: @ Foo | Bar) = @ Foo | Bar where return is Foo {
+    if baz is Foo {
+        return Some(baz@);
+    }
+    return None;
+}
+
+// Anonymous Enums can be marked with the $nest or $flat directives.  These directives define how a value of this enum is stored in memory.  $nest means you have an outer index for which Enum the value is, then the Enum value, while $flat means there's just one index, however indices are mapped to a values corresponding enum.
+// Pointers and References cannot be made from an Anonymous Enum without the $nest and $flat directive, except for Pointers/References of the type of the Anonymous Enum with refinements.  For $flat Anonymous Enums, you can only take a Transform Pointer `^const |T|` or Transform Reference `@|T|` of the value: Transform Pointers/References are Fat Pointer Objects that stores an address and relevant data for representing the pointed data as the correct type.
+
+fn create_nest_baz(idx: s32) = Option($nest Foo | Bar) {
+    return match idx {
+        0 => Some(Foo::A),
+        1 => Some(Foo::B),
+        2 => Some(Foo::C),
+        3 => Some(Bar::D),
+        4 => Some(Bar::E),
+        5 => Some(Bar::F),
+        _ => None,
+    };
+}
+
+fn get_nest_foo(baz: @ $nest Foo | Bar) = Option(@Foo) {
+    if baz is Foo {
+        return Some(baz@);
+    }
+    return None;
+}
+
+fn create_nest_baz(idx: s32) = Option($flat Foo | Bar) {
+    return match idx {
+        0 => Some(Foo::A),
+        1 => Some(Foo::B),
+        2 => Some(Foo::C),
+        3 => Some(Bar::D),
+        4 => Some(Bar::E),
+        5 => Some(Bar::F),
+        _ => None,
+    };
+}
+
+//TODO: Change syntax for Transform Pointers/References
+fn get_nest_foo(baz: @ $flat Foo | Bar) = Option(@|Foo|) {
+    if baz is Foo {
+        return Some(baz@);
+    }
+    return None;
+}

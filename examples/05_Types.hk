@@ -1,0 +1,95 @@
+// Defined types are all prepended with type to help greppability
+
+// A Record Struct with named fields
+type Record_Foo struct {
+    a: s32,
+    b: bool
+}
+
+// A Tuple Struct with unnamed fields
+type Tuple_Bar struct (s32, bool)
+
+// Sum types are supported with enums where variants can store data
+type Enum_Baz enum {
+    Value_Variant_A,
+    Value_Variant_B,
+    Record_Variant { a: s32, b: bool },
+    Tuple_Variant (s32, bool),
+}
+
+// Enum Variants can have mappings to values of another defined type
+// Enums with mapped types are still represented as a tagged union in memory
+
+// For Enum_Qux_U8, each variant corresponds to a u8 value
+type Enum_Qux_U8 enum: u8 {
+    A = 1,
+    B = 2,
+    C = 4,
+    D = 8,
+}
+
+// The $iota compiler directive can be used to formulaically generate values for the next variants
+type Enum_Qux_U8_Iota enum: u8 {
+    A = 1 << $iota,
+    B,
+    C,
+    D,
+}
+
+// Types users may consider unusual when comparing to other languages can be the Enum representation
+type Enum_Qux_Str enum: @str {
+    A = "A"@,
+    B = "B"@,
+    C = "C"@,
+    D = "D"@,
+}
+
+type Enum_Qux_Foo enum: Foo {
+    A = Record_Foo { a: 1, b: false },
+    B = Record_Foo { a: 2, b: true },
+    C = Record_Foo { a: 3, b: false },
+    D = Record_Foo { a: 4, b: true },
+    E { a: s32, b: bool } = Record_Foo { a, b },
+}
+
+fn create_foo(a: s32, b: bool) -> Record_Foo {
+    return Record_Foo { a, b };
+}
+
+type Enum_Qux_Foo_With_Function enum: Record_Foo {
+    This = Record_Foo { a: 1, b: false },
+    That = Record_Foo { a: 2, b: true },
+    Other(s32, bool) = create_foo,
+}
+
+// Type aliases can also be created
+type Bar alias Tuple_Bar;
+
+fn main() {
+    // struct initialization
+    let foo = Record_Foo { a: 69, b: true };
+    let bar = Tuple_Bar(69, true);
+
+    // aliases can be used to record or tuple struct initialization
+    let other_bar = Bar(420, false);
+
+    // record struct field access
+    let x = foo.a;
+
+    // cannot directly access tuple struct inner data, must destructure instead
+    let Bar(y, _) = bar;
+    
+    //TODO: consider syntax for tuple data access such as other_bar(@, _) -> s32 or other_bar(@, @) -> (s32, bool) or other_bar(..@) -> (s32, bool)
+
+    let qux_u8 = Enum_Qux_U8::A;
+    let qux_u8_iota = Enum_Qux_U8_Iota::C;
+    
+    // mapped enums have a built in method called .value()
+    let qux_u = qux_u8.value();
+    // We can use the `into` operator to grab an enum mapping instead of .value()
+    let qux_v = qux_u8_iota!;
+
+    // We can destructure a Record Variant
+    let qux_foo = Enum_Qux_Foo::E { a: 67, b: false };
+    let Enum_Qux_Foo::E { a: z, b: boolean } = qux_foo;
+}
